@@ -71,11 +71,19 @@ export function useSSE({
       if (closed) return
 
       // Token pendek per koneksi: kalau gagal ambil token, masuk backoff.
+      // 401/403 berarti sesi sudah tidak valid; berhenti, jangan reconnect
+      // selamanya dengan status "reconnecting" yang menyesatkan.
       let token: string
       try {
         token = (await authApi.sseToken()).data.data.token
-      } catch {
-        if (!closed) retry()
+      } catch (error) {
+        if (closed) return
+        const status = (error as { response?: { status?: number } }).response?.status
+        if (status === 401 || status === 403) {
+          connChangeRef.current?.('disconnected')
+          return
+        }
+        retry()
         return
       }
       if (closed) return

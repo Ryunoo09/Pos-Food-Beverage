@@ -287,10 +287,15 @@ func (r *Repository) IdempotencyEntry(ctx context.Context, scope, key string) ([
 }
 
 func (r *Repository) SaveIdempotencyResponse(ctx context.Context, scope, key string, status int, body []byte) error {
-	if _, err := r.pool.Exec(ctx, `
+	tag, err := r.pool.Exec(ctx, `
 		UPDATE idempotency_keys SET response_status = $3, response_body = $4
-		WHERE scope = $1 AND key = $2`, scope, key, status, body); err != nil {
+		WHERE scope = $1 AND key = $2`, scope, key, status, body)
+	if err != nil {
 		return fmt.Errorf("saveIdempotencyResponse: %w", err)
+	}
+	// 0 baris berarti kunci sudah hilang; jangan lapor sukses diam-diam.
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("saveIdempotencyResponse: baris kunci tidak ditemukan")
 	}
 	return nil
 }

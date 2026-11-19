@@ -1,6 +1,8 @@
 import { ArrowLeft } from 'lucide-react'
+import { Suspense } from 'react'
 import { Link, Outlet } from 'react-router-dom'
 import { ProductMark } from './ProductMark'
+import { RouteFallback } from './RouteFallback'
 
 /** Layar kasir: penuh, tanpa sidebar, tombol besar. */
 export function POSLayout() {
@@ -21,7 +23,9 @@ export function POSLayout() {
       </header>
       <main className="flex flex-1 pr-2 pb-2">
         <div className="flex-1 rounded-sheet border border-line bg-surface p-5">
-          <Outlet />
+          <Suspense fallback={<RouteFallback />}>
+            <Outlet />
+          </Suspense>
         </div>
       </main>
     </div>
@@ -46,7 +50,9 @@ export function KDSLayout() {
       </header>
       <main className="px-4 pb-4">
         <div className="min-h-[calc(100dvh-5rem)] rounded-sheet border border-line bg-surface p-6">
-          <Outlet />
+          <Suspense fallback={<RouteFallback />}>
+            <Outlet />
+          </Suspense>
         </div>
       </main>
     </div>

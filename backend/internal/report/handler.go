@@ -78,6 +78,26 @@ func (h *Handler) Export(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Ekspor itu sendiri diaudit; gagal audit = gagal ekspor (sama seperti
+	// ekspor audit log), supaya tidak ada data keluar tanpa jejak.
+	if err := h.audit.Record(r.Context(), audit.Entry{
+		Actor: audit.Actor{
+			BusinessID: actor.BusinessID,
+			OutletID:   actor.OutletID,
+			UserID:     actor.UserID,
+			Roles:      actor.Roles,
+			IPAddress:  actor.IPAddress,
+			UserAgent:  actor.UserAgent,
+			RequestID:  requestID,
+		},
+		Action:     "report.export",
+		EntityType: "report",
+		After:      map[string]any{"type": kind, "from": from, "to": to},
+	}); err != nil {
+		httpx.WriteError(w, err, requestID)
+		return
+	}
+
 	filename := fmt.Sprintf("%s_%s_%s.csv", kind, from, to)
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+filename+`"`)
@@ -101,23 +121,6 @@ func (h *Handler) Export(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	cw.Flush()
-
-	// Data sudah terkirim ke klien; kegagalan audit tidak boleh memotong
-	// respons setengah jadi, cukup gagal diam-diam di sisi server.
-	_ = h.audit.Record(r.Context(), audit.Entry{
-		Actor: audit.Actor{
-			BusinessID: actor.BusinessID,
-			OutletID:   actor.OutletID,
-			UserID:     actor.UserID,
-			Roles:      actor.Roles,
-			IPAddress:  actor.IPAddress,
-			UserAgent:  actor.UserAgent,
-			RequestID:  requestID,
-		},
-		Action:     "report.export",
-		EntityType: "report",
-		After:      map[string]any{"type": kind, "from": from, "to": to},
-	})
 }
 
 func (h *Handler) exportRows(r *http.Request, actor auth.Actor, kind, from, to string) (
