@@ -93,6 +93,9 @@ func (h *Handler) Export(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, row := range rows {
+		for i := range row {
+			row[i] = httpx.CSVSanitize(row[i])
+		}
 		if err := cw.Write(row); err != nil {
 			return
 		}

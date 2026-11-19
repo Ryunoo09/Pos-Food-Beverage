@@ -35,6 +35,21 @@ func TestLoad_DatabaseURLWins(t *testing.T) {
 	}
 }
 
+func TestLoad_ProductionRequiresSecureCookie(t *testing.T) {
+	t.Setenv("APP_ENV", "production")
+	t.Setenv("JWT_SECRET", "secret-yang-cukup-panjang-untuk-produksi")
+	t.Setenv("COOKIE_SECURE", "")
+
+	if _, err := Load(); err == nil {
+		t.Fatal("produksi tanpa COOKIE_SECURE=true harus gagal")
+	}
+
+	t.Setenv("COOKIE_SECURE", "true")
+	if _, err := Load(); err != nil {
+		t.Fatalf("produksi dengan COOKIE_SECURE=true: %v", err)
+	}
+}
+
 func TestLoad_Defaults(t *testing.T) {
 	t.Setenv("DATABASE_URL", "")
 	t.Setenv("PORT", "")

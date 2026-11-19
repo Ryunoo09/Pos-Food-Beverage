@@ -177,9 +177,9 @@ func (h *Hub) pushBuffer(outletID string, event Event) {
 	// Bersihkan lewat TTL dan bangun index baru.
 	idx := map[int64]int{}
 	kept := make([]bufferedEvent, 0, len(buf))
-	for i, b := range buf {
+	for _, b := range buf {
 		if now.Sub(b.age) <= h.bufferTTL {
-			idx[b.event.ID] = i
+			idx[b.event.ID] = len(kept)
 			kept = append(kept, b)
 		}
 	}

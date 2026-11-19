@@ -658,12 +658,18 @@ func (r *Repository) CreateKitchenOrder(ctx context.Context, tx pgx.Tx, outletID
 	return nil
 }
 
-// ClaimIdempotency menyisipkan kunci baru; false berarti kunci sudah ada.
+// ClaimIdempotency menyisipkan kunci baru; false berarti kunci aktif sudah ada.
+// Baris yang sudah kedaluwarsa diambil alih (mis. proses mati setelah klaim).
 func (r *Repository) ClaimIdempotency(ctx context.Context, scope, key string, hash []byte) (bool, error) {
 	tag, err := r.pool.Exec(ctx, `
 		INSERT INTO idempotency_keys (scope, key, request_hash, expires_at)
 		VALUES ($1, $2, $3, now() + interval '24 hours')
-		ON CONFLICT (scope, key) DO NOTHING`, scope, key, hash)
+		ON CONFLICT (scope, key) DO UPDATE
+			SET request_hash = EXCLUDED.request_hash,
+			    response_status = NULL,
+			    response_body = NULL,
+			    expires_at = EXCLUDED.expires_at
+			WHERE idempotency_keys.expires_at < now()`, scope, key, hash)
 	if err != nil {
 		return false, fmt.Errorf("claimIdempotency: %w", err)
 	}

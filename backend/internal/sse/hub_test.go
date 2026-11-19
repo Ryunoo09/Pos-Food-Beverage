@@ -188,6 +188,37 @@ func TestSubscribe_RestartFullReload(t *testing.T) {
 	}
 }
 
+// TestSubscribe_ReplayAfterTTLPrune: event lama yang kedaluwarsa tidak boleh
+// menggeser indeks replay event yang masih valid. Regresi: idx memakai indeks
+// buffer sebelum prune sehingga reconnect melewati event (atau panic saat
+// indeks melewati panjang slice).
+func TestSubscribe_ReplayAfterTTLPrune(t *testing.T) {
+	h := NewHub()
+	outlet := "o1"
+
+	id1 := h.Publish(outlet, "e1", nil)
+	id2 := h.Publish(outlet, "e2", nil)
+	id3 := h.Publish(outlet, "e3", nil)
+
+	// Hanya e1 yang kedaluwarsa; publish berikutnya memicu prune.
+	h.bufferMu.Lock()
+	h.buffers[outlet][0].age = time.Now().Add(-time.Hour)
+	h.bufferMu.Unlock()
+	h.Publish(outlet, "e4", nil)
+
+	ch, unsub := h.Subscribe(outlet, id2)
+	defer unsub()
+
+	select {
+	case ev := <-ch:
+		if ev.ID != id3 {
+			t.Fatalf("replay harus e3 (id=%d), dapat id=%d (id1=%d, id2=%d)", id3, ev.ID, id1, id2)
+		}
+	case <-time.After(500 * time.Millisecond):
+		t.Fatalf("e3 hilang setelah prune; id1=%d id2=%d id3=%d", id1, id2, id3)
+	}
+}
+
 // TestPublish_KitchenStaffNoPayment: subscriber tanpa permission
 // payments.view (mis. staf dapur) tidak menerima event pembayaran; kasir
 // yang punya payments.view tetap menerima.
