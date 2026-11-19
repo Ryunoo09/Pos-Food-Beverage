@@ -53,7 +53,7 @@ export function KitchenPage() {
     onError: (error) => toast.push(apiMessage(error), 'error'),
   })
 
-  const rows = [...(tickets.data ?? [])].sort((a, b) => {
+  const rows = (tickets.data ?? []).toSorted((a, b) => {
     if (a.priority !== b.priority) return a.priority === 'RUSH' ? -1 : 1
     return new Date(a.received_at).getTime() - new Date(b.received_at).getTime()
   })

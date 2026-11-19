@@ -51,7 +51,7 @@ export function InventoryReportPage() {
   const data = report.data
   // Bahan yang perlu perhatian diberi urutan sendiri: kritis lalu menipis,
   // karena tekanan stok adalah hal yang dicari pertama saat membuka laporan.
-  const stock = [...(data?.stock ?? [])].sort(
+  const stock = (data?.stock ?? []).toSorted(
     (a, b) => stockRank(a.status) - stockRank(b.status) || a.name.localeCompare(b.name),
   )
   const attention = (data?.stock ?? []).filter((item) => item.status !== 'OK').length

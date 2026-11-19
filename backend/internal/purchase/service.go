@@ -390,8 +390,7 @@ func (s *Service) ReceiveForPO(ctx context.Context, actor auth.Actor, poID, key 
 		actor.UserID, key, trimNote(in.SupplierInvoiceNo), trimNote(in.Note))
 	if err != nil {
 		if isUniqueViolation(err) {
-			return nil, httpx.NewError(http.StatusConflict, "RECEIVING_ALREADY_POSTED",
-				"Penerimaan dengan kunci ini sudah diposting.")
+			return s.replayReceiving(ctx, actor, key)
 		}
 		return nil, err
 	}
@@ -466,8 +465,7 @@ func (s *Service) ReceiveDirect(ctx context.Context, actor auth.Actor, key strin
 		actor.UserID, key, trimNote(in.SupplierInvoiceNo), trimNote(in.Note))
 	if err != nil {
 		if isUniqueViolation(err) {
-			return nil, httpx.NewError(http.StatusConflict, "RECEIVING_ALREADY_POSTED",
-				"Penerimaan dengan kunci ini sudah diposting.")
+			return s.replayReceiving(ctx, actor, key)
 		}
 		return nil, err
 	}
@@ -480,6 +478,22 @@ func (s *Service) ReceiveDirect(ctx context.Context, actor auth.Actor, key strin
 		return nil, err
 	}
 	return s.repo.Receiving(ctx, actor.OutletID, receivingID)
+}
+
+// replayReceiving mengembalikan penerimaan yang sudah tersimpan untuk kunci yang
+// sama. Dipakai saat dua request paralel memakai Idempotency-Key sama: request
+// kedua kalah balapan di unique index dan harus menerima hasil yang sama,
+// bukan 409 yang membuat operator mengira gagal.
+func (s *Service) replayReceiving(ctx context.Context, actor auth.Actor, key string) (*Receiving, error) {
+	id, ok, err := s.repo.ReceivingByKey(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, httpx.NewError(http.StatusConflict, "RECEIVING_ALREADY_POSTED",
+			"Penerimaan dengan kunci ini sudah diposting.")
+	}
+	return s.repo.Receiving(ctx, actor.OutletID, id)
 }
 
 func (s *Service) GetReceiving(ctx context.Context, actor auth.Actor, id string) (*Receiving, error) {
