@@ -542,7 +542,8 @@ func (r *Repository) OutletInfo(ctx context.Context, outletID string) (*ReceiptO
 // Payments mengambil pembayaran berhasil pesanan untuk struk.
 func (r *Repository) Payments(ctx context.Context, orderID string) ([]Payment, error) {
 	const q = `
-		SELECT id, method_code, amount::text, status, reference_no, paid_at
+		SELECT id, method_code, amount::text, cash_received::text, change_amount::text,
+		       status, reference_no, paid_at
 		FROM payments WHERE order_id = $1 AND status = 'SUCCESS'
 		ORDER BY created_at`
 
@@ -555,7 +556,7 @@ func (r *Repository) Payments(ctx context.Context, orderID string) ([]Payment, e
 	out := []Payment{}
 	for rows.Next() {
 		var p Payment
-		if err := rows.Scan(&p.ID, &p.MethodCode, &p.Amount, &p.Status, &p.ReferenceNo, &p.PaidAt); err != nil {
+		if err := rows.Scan(&p.ID, &p.MethodCode, &p.Amount, &p.CashReceived, &p.ChangeAmount, &p.Status, &p.ReferenceNo, &p.PaidAt); err != nil {
 			return nil, fmt.Errorf("payments: scan: %w", err)
 		}
 		out = append(out, p)
@@ -658,12 +659,18 @@ func (r *Repository) CreateKitchenOrder(ctx context.Context, tx pgx.Tx, outletID
 	return nil
 }
 
-// ClaimIdempotency menyisipkan kunci baru; false berarti kunci sudah ada.
+// ClaimIdempotency menyisipkan kunci baru; false berarti kunci aktif sudah ada.
+// Baris yang sudah kedaluwarsa diambil alih (mis. proses mati setelah klaim).
 func (r *Repository) ClaimIdempotency(ctx context.Context, scope, key string, hash []byte) (bool, error) {
 	tag, err := r.pool.Exec(ctx, `
 		INSERT INTO idempotency_keys (scope, key, request_hash, expires_at)
 		VALUES ($1, $2, $3, now() + interval '24 hours')
-		ON CONFLICT (scope, key) DO NOTHING`, scope, key, hash)
+		ON CONFLICT (scope, key) DO UPDATE
+			SET request_hash = EXCLUDED.request_hash,
+			    response_status = NULL,
+			    response_body = NULL,
+			    expires_at = EXCLUDED.expires_at
+			WHERE idempotency_keys.expires_at < now()`, scope, key, hash)
 	if err != nil {
 		return false, fmt.Errorf("claimIdempotency: %w", err)
 	}
@@ -693,8 +700,13 @@ func (r *Repository) IdempotencyEntry(ctx context.Context, scope, key string) ([
 func (r *Repository) SaveIdempotencyResponse(ctx context.Context, scope, key string, status int, body []byte) error {
 	const q = `UPDATE idempotency_keys SET response_status = $3, response_body = $4
 	           WHERE scope = $1 AND key = $2`
-	if _, err := r.pool.Exec(ctx, q, scope, key, status, body); err != nil {
+	tag, err := r.pool.Exec(ctx, q, scope, key, status, body)
+	if err != nil {
 		return fmt.Errorf("saveIdempotencyResponse: %w", err)
+	}
+	// 0 baris berarti kunci sudah hilang; jangan lapor sukses diam-diam.
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("saveIdempotencyResponse: baris kunci tidak ditemukan")
 	}
 	return nil
 }

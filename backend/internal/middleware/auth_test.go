@@ -58,9 +58,9 @@ func TestAuthRequired_MissingAndInvalidToken(t *testing.T) {
 	h := AuthRequired(svc, "secret")(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 
 	for name, header := range map[string]string{
-		"tanpa token":     "",
-		"token sampah":    "Bearer bukan.token.valid",
-		"skema salah":     "Basic abc",
+		"tanpa token":  "",
+		"token sampah": "Bearer bukan.token.valid",
+		"skema salah":  "Basic abc",
 	} {
 		t.Run(name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
@@ -93,6 +93,26 @@ func TestAuthRequired_RejectsSSEToken(t *testing.T) {
 
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("token SSE di endpoint biasa = %d, mau 401", rec.Code)
+	}
+}
+
+// Access token penuh tidak boleh diterima lewat query param: URL bocor ke
+// access log nginx, riwayat browser, dan Referer.
+func TestAuthRequired_RejectsAccessTokenInQuery(t *testing.T) {
+	svc := auth.NewService(auth.NewRepository(unreachablePool(t)), "secret", time.Minute, time.Hour)
+	token, err := auth.NewAccessToken("secret", time.Minute, "user-1", "biz-1")
+	if err != nil {
+		t.Fatalf("buat access token: %v", err)
+	}
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/?token="+token, nil)
+
+	AuthRequired(svc, "secret")(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).
+		ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("access token di query = %d, mau 401", rec.Code)
 	}
 }
 

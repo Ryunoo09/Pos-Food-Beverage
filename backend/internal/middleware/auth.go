@@ -13,8 +13,9 @@ import (
 // Query permission per request diterima untuk MVP; tambahkan cache TTL 60s bila
 // profiling menunjukkan beban DB.
 //
-// Token bisa dari header Authorization atau query param ?token=...
-// (EventSource tidak bisa set header custom; SSE stream pakai query param).
+// Token dari header Authorization. Query param ?token= hanya untuk SSE
+// (EventSource tidak bisa set header) dan hanya menerima token ber-scope "sse",
+// supaya access token penuh tidak masuk URL yang tercatat di log.
 func AuthRequired(svc *auth.Service, secret string) func(http.Handler) http.Handler {
 	return authWithScope(svc, secret, false)
 }
@@ -32,10 +33,17 @@ func authWithScope(svc *auth.Service, secret string, allowSSE bool) func(http.Ha
 			ctx := r.Context()
 			requestID := httpx.RequestIDFrom(ctx)
 
-			// Header Authorization utama; query param sebagai fallback untuk SSE.
-			raw, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-			if !ok || raw == "" {
+			// Header Authorization utama. Query param hanya untuk SSE.
+			raw, fromHeader := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+			fromQuery := false
+			if !fromHeader || raw == "" {
+				if !allowSSE {
+					httpx.WriteError(w, httpx.NewError(http.StatusUnauthorized, "AUTH_TOKEN_MISSING",
+						"Token akses tidak ditemukan."), requestID)
+					return
+				}
 				raw = r.URL.Query().Get("token")
+				fromQuery = true
 			}
 			if raw == "" {
 				httpx.WriteError(w, httpx.NewError(http.StatusUnauthorized, "AUTH_TOKEN_MISSING",
@@ -55,6 +63,12 @@ func authWithScope(svc *auth.Service, secret string, allowSSE bool) func(http.Ha
 				return
 			}
 			if claims.Scope != "" && claims.Scope != "sse" {
+				httpx.WriteError(w, httpx.NewError(http.StatusUnauthorized, "AUTH_TOKEN_EXPIRED",
+					"Sesi sudah berakhir. Silakan login ulang."), requestID)
+				return
+			}
+			// Token lewat query wajib token SSE berumur pendek, bukan access token.
+			if fromQuery && claims.Scope != "sse" {
 				httpx.WriteError(w, httpx.NewError(http.StatusUnauthorized, "AUTH_TOKEN_EXPIRED",
 					"Sesi sudah berakhir. Silakan login ulang."), requestID)
 				return

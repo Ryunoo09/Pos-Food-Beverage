@@ -9,6 +9,7 @@ import { Button } from '../../components/ui/Button'
 import { Card, CardBody, CardHeader } from '../../components/ui/Card'
 import { Dialog } from '../../components/ui/Dialog'
 import { Input } from '../../components/ui/Input'
+import { NumberInput } from '../../components/ui/NumberInput'
 import { Select } from '../../components/ui/Select'
 import { Spinner } from '../../components/ui/Spinner'
 import { useToast } from '../../hooks/useToast'
@@ -260,11 +261,10 @@ export function ShiftDetailPage() {
               { value: 'OUT', label: 'Kas keluar' },
             ]}
           />
-          <Input
+          <NumberInput
             label="Jumlah"
-            inputMode="decimal"
             value={movementAmount}
-            onChange={(event) => setMovementAmount(event.target.value)}
+            onValueChange={setMovementAmount}
           />
           <Input
             label="Kategori"
@@ -302,11 +302,10 @@ export function ShiftDetailPage() {
         }
       >
         <div className="space-y-4">
-          <Input
+          <NumberInput
             label="Kas aktual"
-            inputMode="decimal"
             value={actualCash}
-            onChange={(event) => setActualCash(event.target.value)}
+            onValueChange={setActualCash}
           />
           <Input
             label="Alasan selisih"

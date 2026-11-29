@@ -12,8 +12,8 @@ test('formatMoney merender nol', () => {
   expect(formatMoney('0')).toBe(`${RP}0`)
 })
 
-test('formatMoney mempertahankan desimal di belakang koma', () => {
-  expect(formatMoney('1234.56')).toBe(`${RP}1.234,56`)
+test('formatMoney membulatkan desimal ke rupiah terdekat', () => {
+  expect(formatMoney('1234.56')).toBe(`${RP}1.235`)
 })
 
 test('formatMoney merender nominal juta', () => {

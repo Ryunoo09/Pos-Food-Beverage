@@ -1,4 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { Suspense } from 'react'
+import { RouteFallback } from './RouteFallback'
 import { useSession } from '../../hooks/useSession'
 import { useAuthStore } from '../../store/auth'
 import { Spinner } from '../ui/Spinner'
@@ -24,5 +26,9 @@ export function RequireAuth() {
     return <Navigate to="/change-password" replace />
   }
 
-  return <Outlet />
+  return (
+    <Suspense fallback={<RouteFallback />}>
+      <Outlet />
+    </Suspense>
+  )
 }

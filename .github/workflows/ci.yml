@@ -57,6 +57,8 @@ jobs:
           go run ./cmd/seed
           go run ./cmd/seed-domain
       - run: go test -race -count=1 -timeout=300s ./...
+      - name: Pemindaian kerentanan dependency
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
       - uses: golangci/golangci-lint-action@v8
         with:
           version: latest
@@ -78,4 +80,5 @@ jobs:
       - run: npm run type-check
       - run: npm run lint
       - run: npm run test:unit
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run build

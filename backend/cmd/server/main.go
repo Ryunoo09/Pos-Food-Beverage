@@ -112,6 +112,9 @@ func run(logger *slog.Logger) error {
 		Addr:              ":" + cfg.Port,
 		Handler:           newRouter(pool, logger, cfg, sseHub),
 		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		// WriteTimeout sengaja kosong: SSE akan terputus.
+		IdleTimeout: 120 * time.Second,
 	}
 
 	errs := make(chan error, 1)

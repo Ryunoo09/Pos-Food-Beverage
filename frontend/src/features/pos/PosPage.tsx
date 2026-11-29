@@ -27,6 +27,7 @@ import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { Input } from '../../components/ui/Input'
+import { NumberInput } from '../../components/ui/NumberInput'
 import { Select } from '../../components/ui/Select'
 import { Spinner } from '../../components/ui/Spinner'
 import { useToast } from '../../hooks/useToast'
@@ -685,7 +686,8 @@ function PaymentForm({
   onSubmit: (input: PaymentInput) => void
 }) {
   const [method, setMethod] = useState('CASH')
-  const [amount, setAmount] = useState(order.total_amount)
+  // Jumlah bayar dikunci ke total tagihan; kasir tidak boleh menambah/mengubahnya.
+  const amount = order.total_amount.split('.')[0] ?? '0'
   const [cashReceived, setCashReceived] = useState('')
   const [reference, setReference] = useState('')
 
@@ -709,7 +711,7 @@ function PaymentForm({
       : PAYMENT_METHODS.map((item) => ({ ...item }))
 
   const meta = methods.find((item) => item.code === method) ?? methods[0]
-  const validAmount = /^\d+(\.\d+)?$/.test(amount.trim()) && Number(amount) > 0
+  const validAmount = Number(amount) > 0
 
   return (
     <form
@@ -720,7 +722,7 @@ function PaymentForm({
         if (!validAmount) return
         onSubmit({
           method_code: method,
-          amount: amount.trim(),
+          amount,
           cash_received: meta.isCash ? cashReceived.trim() || null : null,
           reference_no: meta.requiresReference ? reference.trim() || null : null,
         })
@@ -743,20 +745,19 @@ function PaymentForm({
           </button>
         ))}
       </div>
-      <Input
+      <NumberInput
         label="Jumlah bayar"
-        inputMode="decimal"
         value={amount}
-        onChange={(event) => setAmount(event.target.value)}
+        onValueChange={() => undefined}
+        readOnly
         helper={`Total tagihan ${formatMoney(order.total_amount)}`}
       />
       {meta.isCash && (
-        <Input
+        <NumberInput
           label="Uang diterima"
-          inputMode="decimal"
           placeholder="Kosongkan bila uang pas"
           value={cashReceived}
-          onChange={(event) => setCashReceived(event.target.value)}
+          onValueChange={setCashReceived}
         />
       )}
       {meta.requiresReference && (
@@ -806,11 +807,10 @@ function OpenShiftDialog({
         </>
       }
     >
-      <Input
+      <NumberInput
         label="Modal awal"
-        inputMode="decimal"
         value={amount}
-        onChange={(event) => setAmount(event.target.value)}
+        onValueChange={setAmount}
         helper="Boleh 0 bila kas awal kosong."
       />
     </Dialog>
@@ -853,6 +853,9 @@ export function ReceiptPreview({
   receipt: Receipt
   changeAmount?: string
 }) {
+  // Kembalian diambil dari pembayaran tersimpan bila tidak dikirim eksplisit
+  // (mis. saat cetak ulang dari halaman pesanan).
+  const change = changeAmount ?? receipt.payments?.find((payment) => payment.change_amount)?.change_amount
   return (
     <div className="space-y-3 text-sm">
       <div>
@@ -887,16 +890,23 @@ export function ReceiptPreview({
           <span>Total</span>
           <span className="num">{formatMoney(receipt.order.total_amount)}</span>
         </div>
-        {(receipt.payments ?? []).map((payment) => (
-          <div key={payment.id} className="flex justify-between text-xs text-muted">
-            <span>{paymentMethodLabel(payment.method_code)}</span>
-            <span className="num">{formatMoney(payment.amount)}</span>
-          </div>
-        ))}
-        {changeAmount && (
+        {(receipt.payments ?? []).map((payment) => {
+          // Tunai menampilkan uang yang diserahkan pelanggan, bukan nominal tagihan.
+          const paid =
+            payment.method_code === 'CASH' && payment.cash_received
+              ? payment.cash_received
+              : payment.amount
+          return (
+            <div key={payment.id} className="flex justify-between text-xs text-muted">
+              <span>{paymentMethodLabel(payment.method_code)}</span>
+              <span className="num">{formatMoney(paid)}</span>
+            </div>
+          )
+        })}
+        {change && (
           <div className="flex justify-between text-xs">
             <span>Kembalian</span>
-            <span className="num">{formatMoney(changeAmount)}</span>
+            <span className="num">{formatMoney(change)}</span>
           </div>
         )}
       </div>

@@ -83,14 +83,18 @@ func (h *Handler) Export(w http.ResponseWriter, r *http.Request) {
 		"entity_id", "outlet_id", "before_data", "after_data", "reason", "ip_address",
 		"user_agent", "request_id"})
 	for _, l := range items {
-		_ = cw.Write([]string{
+		row := []string{
 			strconv.FormatInt(l.ID, 10),
 			l.OccurredAt.Format("2006-01-02T15:04:05Z07:00"),
 			text(l.UserID), strings.Join(l.Roles, "|"), l.Action,
 			text(l.EntityType), text(l.EntityID), text(l.OutletID),
 			raw(l.Before), raw(l.After), text(l.Reason),
 			text(l.IPAddress), text(l.UserAgent), text(l.RequestID),
-		})
+		}
+		for i := range row {
+			row[i] = httpx.CSVSanitize(row[i])
+		}
+		_ = cw.Write(row)
 	}
 	cw.Flush()
 }

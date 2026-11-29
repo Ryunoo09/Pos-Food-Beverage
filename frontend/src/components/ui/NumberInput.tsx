@@ -8,6 +8,7 @@ export interface NumberInputProps {
   error?: string
   helper?: string
   disabled?: boolean
+  readOnly?: boolean
   placeholder?: string
 }
 
@@ -22,6 +23,7 @@ export function NumberInput({
   error,
   helper,
   disabled,
+  readOnly,
   placeholder = '0',
 }: NumberInputProps) {
   const id = useId()
@@ -44,15 +46,18 @@ export function NumberInput({
           autoComplete="off"
           value={groupDigits(value)}
           disabled={disabled}
+          readOnly={readOnly}
           placeholder={placeholder}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           onChange={(event) => onValueChange(event.target.value.replace(/\D/g, '').slice(0, 14))}
           className={cn(
-            'h-11 w-full rounded-control border bg-surface pr-3 pl-11 text-right text-ink tabular-nums outline-none focus:ring-2  ',
-            error
-              ? 'border-negative focus:border-negative focus:ring-negative/20'
-              : 'border-control focus:border-brand-600 focus:ring-brand-600/20 ',
+            'h-11 w-full rounded-control border bg-surface pr-3 pl-11 text-right text-ink tabular-nums outline-none focus:ring-2',
+            readOnly
+              ? 'cursor-default border-control bg-raised/60 focus:ring-0'
+              : error
+                ? 'border-negative focus:border-negative focus:ring-negative/20'
+                : 'border-control focus:border-brand-600 focus:ring-brand-600/20',
           )}
         />
       </div>

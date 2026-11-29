@@ -17,6 +17,8 @@ interface SSEOptions {
   onConnectionChange?: (status: SSEConnectionStatus) => void
   /** Last event id untuk replay; 0 = baru. */
   lastEventId?: number
+  /** Set false bila pengguna tidak punya izin stream; hindari 403 berulang. */
+  enabled?: boolean
 }
 
 const MAX_DELAY = 15_000
@@ -36,6 +38,7 @@ export function useSSE({
   onFullReload,
   onConnectionChange,
   lastEventId,
+  enabled = true,
 }: SSEOptions) {
   const handlerRef = useRef(onEvent)
   const fullReloadRef = useRef(onFullReload)
@@ -54,6 +57,10 @@ export function useSSE({
   // Koneksi dibuat sekali per (url, lastEventId); callback lewat ref agar
   // perubahan callback di parent tidak trigger reconnect.
   useEffect(() => {
+    if (!enabled) {
+      connChangeRef.current?.('disconnected')
+      return
+    }
     let source: EventSource | null = null
     let attempt = 0
     let timer: number | undefined
@@ -71,11 +78,19 @@ export function useSSE({
       if (closed) return
 
       // Token pendek per koneksi: kalau gagal ambil token, masuk backoff.
+      // 401/403 berarti sesi sudah tidak valid; berhenti, jangan reconnect
+      // selamanya dengan status "reconnecting" yang menyesatkan.
       let token: string
       try {
         token = (await authApi.sseToken()).data.data.token
-      } catch {
-        if (!closed) retry()
+      } catch (error) {
+        if (closed) return
+        const status = (error as { response?: { status?: number } }).response?.status
+        if (status === 401 || status === 403) {
+          connChangeRef.current?.('disconnected')
+          return
+        }
+        retry()
         return
       }
       if (closed) return
@@ -153,5 +168,5 @@ export function useSSE({
       window.clearTimeout(timer)
       source?.close()
     }
-  }, [url, lastEventId])
+  }, [url, lastEventId, enabled])
 }

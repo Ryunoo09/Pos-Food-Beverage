@@ -1,44 +1,126 @@
+/* eslint-disable react-refresh/only-export-components -- file ini tabel route: komponen lazy dan konfigurasi router memang satu tempat. */
+import { lazy } from 'react'
 import { Navigate, createBrowserRouter } from 'react-router-dom'
 import { AppLayout } from './components/shared/AppLayout'
 import { KDSLayout, POSLayout } from './components/shared/Layouts'
 import { PermissionGate } from './components/shared/PermissionGate'
 import { RequireAuth } from './components/shared/RequireAuth'
-import { ChangePasswordPage } from './features/auth/ChangePasswordPage'
 import { LoginPage } from './features/auth/LoginPage'
-import { DashboardPage } from './features/dashboard/DashboardPage'
-import { ForbiddenPage, NotFoundPage } from './features/errors/ErrorPages'
-import { ExpensesPage } from './features/expenses/ExpensesPage'
-import { IngredientDetailPage } from './features/inventory/IngredientDetailPage'
-import { IngredientsPage } from './features/inventory/IngredientsPage'
-import { InventoryPage } from './features/inventory/InventoryPage'
-import { OpnameDetailPage } from './features/inventory/OpnameDetailPage'
-import { OpnamePage } from './features/inventory/OpnamePage'
-import { KitchenPage } from './features/kitchen/KitchenPage'
-import { CategoriesPage } from './features/menu/CategoriesPage'
-import { MenuListPage } from './features/menu/MenuListPage'
-import { ProductDetailPage } from './features/menu/ProductDetailPage'
-import { RecipePage } from './features/menu/RecipePage'
-import { OrderDetailPage } from './features/orders/OrderDetailPage'
-import { OrdersPage } from './features/orders/OrdersPage'
-import { PosPage } from './features/pos/PosPage'
-import { PurchaseDetailPage } from './features/purchases/PurchaseDetailPage'
-import { PurchasePage } from './features/purchases/PurchasePage'
-import { FinancialReportPage } from './features/reports/FinancialReportPage'
-import { InventoryReportPage } from './features/reports/InventoryReportPage'
-import { MenuPerformanceReportPage } from './features/reports/MenuPerformanceReportPage'
-import { SalesReportPage } from './features/reports/SalesReportPage'
-import { ShiftReportPage } from './features/reports/ShiftReportPage'
-import { TaxSettingsPage } from './features/settings/TaxSettingsPage'
-import { SettingsPage } from './features/settings/SettingsPage'
-import { UsersPage } from './features/settings/UsersPage'
-import { RolesPage } from './features/settings/RolesPage'
-import { PaymentMethodsPage } from './features/settings/PaymentMethodsPage'
-import { AuditLogPage } from './features/audit/AuditLogPage'
-import { ShiftDetailPage } from './features/shifts/ShiftDetailPage'
-import { ShiftsPage } from './features/shifts/ShiftsPage'
-import { SuppliersPage } from './features/suppliers/SuppliersPage'
-import { TablesPage } from './features/tables/TablesPage'
-import { WastePage } from './features/waste/WastePage'
+
+// Halaman di-lazy per route supaya bundel awal tidak memuat seluruh aplikasi.
+// Login sengaja eager: itu layar pertama dan tidak boleh menunggu chunk kedua.
+const ChangePasswordPage = lazy(() =>
+  import('./features/auth/ChangePasswordPage').then((m) => ({ default: m.ChangePasswordPage })),
+)
+const DashboardPage = lazy(() =>
+  import('./features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+)
+const ForbiddenPage = lazy(() =>
+  import('./features/errors/ErrorPages').then((m) => ({ default: m.ForbiddenPage })),
+)
+const NotFoundPage = lazy(() =>
+  import('./features/errors/ErrorPages').then((m) => ({ default: m.NotFoundPage })),
+)
+const ExpensesPage = lazy(() =>
+  import('./features/expenses/ExpensesPage').then((m) => ({ default: m.ExpensesPage })),
+)
+const IngredientDetailPage = lazy(() =>
+  import('./features/inventory/IngredientDetailPage').then((m) => ({
+    default: m.IngredientDetailPage,
+  })),
+)
+const IngredientsPage = lazy(() =>
+  import('./features/inventory/IngredientsPage').then((m) => ({ default: m.IngredientsPage })),
+)
+const InventoryPage = lazy(() =>
+  import('./features/inventory/InventoryPage').then((m) => ({ default: m.InventoryPage })),
+)
+const OpnameDetailPage = lazy(() =>
+  import('./features/inventory/OpnameDetailPage').then((m) => ({ default: m.OpnameDetailPage })),
+)
+const OpnamePage = lazy(() =>
+  import('./features/inventory/OpnamePage').then((m) => ({ default: m.OpnamePage })),
+)
+const KitchenPage = lazy(() =>
+  import('./features/kitchen/KitchenPage').then((m) => ({ default: m.KitchenPage })),
+)
+const CategoriesPage = lazy(() =>
+  import('./features/menu/CategoriesPage').then((m) => ({ default: m.CategoriesPage })),
+)
+const MenuListPage = lazy(() =>
+  import('./features/menu/MenuListPage').then((m) => ({ default: m.MenuListPage })),
+)
+const ProductDetailPage = lazy(() =>
+  import('./features/menu/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage })),
+)
+const RecipePage = lazy(() =>
+  import('./features/menu/RecipePage').then((m) => ({ default: m.RecipePage })),
+)
+const OrderDetailPage = lazy(() =>
+  import('./features/orders/OrderDetailPage').then((m) => ({ default: m.OrderDetailPage })),
+)
+const OrdersPage = lazy(() =>
+  import('./features/orders/OrdersPage').then((m) => ({ default: m.OrdersPage })),
+)
+const PosPage = lazy(() =>
+  import('./features/pos/PosPage').then((m) => ({ default: m.PosPage })),
+)
+const PurchaseDetailPage = lazy(() =>
+  import('./features/purchases/PurchaseDetailPage').then((m) => ({ default: m.PurchaseDetailPage })),
+)
+const PurchasePage = lazy(() =>
+  import('./features/purchases/PurchasePage').then((m) => ({ default: m.PurchasePage })),
+)
+const FinancialReportPage = lazy(() =>
+  import('./features/reports/FinancialReportPage').then((m) => ({ default: m.FinancialReportPage })),
+)
+const InventoryReportPage = lazy(() =>
+  import('./features/reports/InventoryReportPage').then((m) => ({ default: m.InventoryReportPage })),
+)
+const MenuPerformanceReportPage = lazy(() =>
+  import('./features/reports/MenuPerformanceReportPage').then((m) => ({
+    default: m.MenuPerformanceReportPage,
+  })),
+)
+const SalesReportPage = lazy(() =>
+  import('./features/reports/SalesReportPage').then((m) => ({ default: m.SalesReportPage })),
+)
+const ShiftReportPage = lazy(() =>
+  import('./features/reports/ShiftReportPage').then((m) => ({ default: m.ShiftReportPage })),
+)
+const TaxSettingsPage = lazy(() =>
+  import('./features/settings/TaxSettingsPage').then((m) => ({ default: m.TaxSettingsPage })),
+)
+const SettingsPage = lazy(() =>
+  import('./features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+)
+const UsersPage = lazy(() =>
+  import('./features/settings/UsersPage').then((m) => ({ default: m.UsersPage })),
+)
+const RolesPage = lazy(() =>
+  import('./features/settings/RolesPage').then((m) => ({ default: m.RolesPage })),
+)
+const PaymentMethodsPage = lazy(() =>
+  import('./features/settings/PaymentMethodsPage').then((m) => ({ default: m.PaymentMethodsPage })),
+)
+const AuditLogPage = lazy(() =>
+  import('./features/audit/AuditLogPage').then((m) => ({ default: m.AuditLogPage })),
+)
+const ShiftDetailPage = lazy(() =>
+  import('./features/shifts/ShiftDetailPage').then((m) => ({ default: m.ShiftDetailPage })),
+)
+const ShiftsPage = lazy(() =>
+  import('./features/shifts/ShiftsPage').then((m) => ({ default: m.ShiftsPage })),
+)
+const SuppliersPage = lazy(() =>
+  import('./features/suppliers/SuppliersPage').then((m) => ({ default: m.SuppliersPage })),
+)
+const TablesPage = lazy(() =>
+  import('./features/tables/TablesPage').then((m) => ({ default: m.TablesPage })),
+)
+const WastePage = lazy(() =>
+  import('./features/waste/WastePage').then((m) => ({ default: m.WastePage })),
+)
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },

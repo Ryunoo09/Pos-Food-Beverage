@@ -249,12 +249,18 @@ func (r *Repository) CompleteOrder(ctx context.Context, tx pgx.Tx, outletID, ord
 	return nil
 }
 
-// ClaimIdempotency menyisipkan kunci baru; false berarti kunci sudah ada.
+// ClaimIdempotency menyisipkan kunci baru; false berarti kunci aktif sudah ada.
+// Baris yang sudah kedaluwarsa diambil alih (mis. proses mati setelah klaim).
 func (r *Repository) ClaimIdempotency(ctx context.Context, scope, key string, hash []byte) (bool, error) {
 	tag, err := r.pool.Exec(ctx, `
 		INSERT INTO idempotency_keys (scope, key, request_hash, expires_at)
 		VALUES ($1, $2, $3, now() + interval '24 hours')
-		ON CONFLICT (scope, key) DO NOTHING`, scope, key, hash)
+		ON CONFLICT (scope, key) DO UPDATE
+			SET request_hash = EXCLUDED.request_hash,
+			    response_status = NULL,
+			    response_body = NULL,
+			    expires_at = EXCLUDED.expires_at
+			WHERE idempotency_keys.expires_at < now()`, scope, key, hash)
 	if err != nil {
 		return false, fmt.Errorf("claimIdempotency: %w", err)
 	}
@@ -281,10 +287,15 @@ func (r *Repository) IdempotencyEntry(ctx context.Context, scope, key string) ([
 }
 
 func (r *Repository) SaveIdempotencyResponse(ctx context.Context, scope, key string, status int, body []byte) error {
-	if _, err := r.pool.Exec(ctx, `
+	tag, err := r.pool.Exec(ctx, `
 		UPDATE idempotency_keys SET response_status = $3, response_body = $4
-		WHERE scope = $1 AND key = $2`, scope, key, status, body); err != nil {
+		WHERE scope = $1 AND key = $2`, scope, key, status, body)
+	if err != nil {
 		return fmt.Errorf("saveIdempotencyResponse: %w", err)
+	}
+	// 0 baris berarti kunci sudah hilang; jangan lapor sukses diam-diam.
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("saveIdempotencyResponse: baris kunci tidak ditemukan")
 	}
 	return nil
 }

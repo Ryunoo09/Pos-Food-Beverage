@@ -653,13 +653,22 @@ function DiscountDialog({
           onValueChange={setType}
           options={DISCOUNT_TYPES.map((item) => ({ value: item.value, label: item.label }))}
         />
-        <Input
-          label={type === 'PERCENT' ? 'Nilai (%)' : 'Nilai (Rp)'}
-          inputMode="decimal"
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-          error={value !== '' && !valueValid ? 'Masukkan angka lebih dari 0.' : undefined}
-        />
+        {type === 'PERCENT' ? (
+          <Input
+            label="Nilai (%)"
+            inputMode="decimal"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            error={value !== '' && !valueValid ? 'Masukkan angka lebih dari 0.' : undefined}
+          />
+        ) : (
+          <NumberInput
+            label="Nilai (Rp)"
+            value={value}
+            onValueChange={setValue}
+            error={value !== '' && !valueValid ? 'Masukkan angka lebih dari 0.' : undefined}
+          />
+        )}
         <Select
           label="Cakupan"
           value={scope}

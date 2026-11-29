@@ -86,6 +86,8 @@ export interface OrderPayment {
   id: string
   method_code: string
   amount: string
+  cash_received?: string
+  change_amount?: string
   status: string
   reference_no?: string
   paid_at?: string

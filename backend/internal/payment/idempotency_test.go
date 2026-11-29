@@ -120,6 +120,55 @@ func TestPaymentIdempotent_AndCashChange(t *testing.T) {
 	}
 }
 
+// TestClaimIdempotency_ExpiredKey_Reclaimed memastikan baris kedaluwarsa bisa
+// diklaim ulang. Tanpa ini, crash setelah klaim mengunci kunci sampai 24 jam
+// dan kunci lama yang dipakai ulang ditolak selamanya.
+func TestClaimIdempotency_ExpiredKey_Reclaimed(t *testing.T) {
+	pool := paymentPool(t)
+	repo := NewRepository(pool)
+	ctx := context.Background()
+	scope := "payment-idem-expired-test"
+	key := "expired-key"
+
+	t.Cleanup(func() {
+		pool.Exec(context.Background(),
+			`DELETE FROM idempotency_keys WHERE scope = $1`, scope)
+	})
+
+	claimed, err := repo.ClaimIdempotency(ctx, scope, key, []byte("hash-1"))
+	if err != nil || !claimed {
+		t.Fatalf("klaim pertama: claimed=%v err=%v", claimed, err)
+	}
+
+	if _, err := pool.Exec(ctx, `
+		UPDATE idempotency_keys SET expires_at = now() - interval '1 minute'
+		WHERE scope = $1 AND key = $2`, scope, key); err != nil {
+		t.Fatalf("kedaluwarsakan kunci: %v", err)
+	}
+
+	claimed, err = repo.ClaimIdempotency(ctx, scope, key, []byte("hash-2"))
+	if err != nil {
+		t.Fatalf("klaim ulang: %v", err)
+	}
+	if !claimed {
+		t.Fatal("kunci kedaluwarsa harus bisa diklaim ulang")
+	}
+
+	var hash []byte
+	var status *int
+	if err := pool.QueryRow(ctx, `
+		SELECT request_hash, response_status FROM idempotency_keys
+		WHERE scope = $1 AND key = $2`, scope, key).Scan(&hash, &status); err != nil {
+		t.Fatalf("baca kunci: %v", err)
+	}
+	if string(hash) != "hash-2" {
+		t.Fatalf("hash = %q, mau hash-2", hash)
+	}
+	if status != nil {
+		t.Fatalf("response_status harus NULL setelah klaim ulang, dapat %d", *status)
+	}
+}
+
 // TestPayment_SameKeyDifferentPayload_Conflict memastikan kunci sama dengan
 // nominal berbeda ditolak 409, bukan memproses pembayaran kedua.
 func TestPayment_SameKeyDifferentPayload_Conflict(t *testing.T) {

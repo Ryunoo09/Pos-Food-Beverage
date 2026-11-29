@@ -250,7 +250,9 @@ function SummaryStrip({
               className={cn(
                 // Pemilih seri: garis brand di kaki kolom menandai pilihan tanpa
                 // menambah blok latar yang menabrak hairline kartu.
-                'group relative flex items-center justify-between gap-3 px-5 py-3 text-left transition-colors sm:block sm:py-4',
+                // @container: angka menyesuaikan lebar kolom (cqi) agar nominal
+                // rupiah panjang tidak meluber ke kolom sebelah.
+                '@container group relative flex items-center justify-between gap-3 px-5 py-3 text-left transition-colors sm:block sm:py-4',
                 'border-t border-line first:border-t-0 sm:border-t-0 sm:border-l sm:first:border-l-0',
                 selected ? 'bg-raised/60 sm:bg-transparent' : 'hover:bg-raised/40',
               )}
@@ -273,7 +275,7 @@ function SummaryStrip({
               {loading ? (
                 <Skeleton className="mt-2 h-7 w-24" />
               ) : (
-                <span className="num shrink-0 text-[20px] leading-tight text-ink tabular-nums sm:mt-1.5 sm:block sm:text-[24px]">
+                <span className="num shrink-0 text-[18px] leading-tight text-ink tabular-nums sm:mt-1.5 sm:block sm:text-[clamp(13px,10cqi,24px)]">
                   {tab.value === undefined ? '—' : tab.money ? formatMoney(tab.value) : tab.value}
                 </span>
               )}
@@ -284,13 +286,13 @@ function SummaryStrip({
         {profitTabs.map((tab) => (
           <div
             key={tab.key}
-            className="flex items-center justify-between gap-3 border-t border-line px-5 py-3 sm:block sm:border-t-0 sm:border-l sm:py-4"
+            className="@container flex items-center justify-between gap-3 border-t border-line px-5 py-3 sm:block sm:border-t-0 sm:border-l sm:py-4"
           >
             <span className="block text-xs text-muted">{tab.label}</span>
             {loading ? (
               <Skeleton className="mt-2 h-7 w-24" />
             ) : (
-              <span className="num shrink-0 text-[20px] leading-tight text-ink tabular-nums sm:mt-1.5 sm:block sm:text-[24px]">
+              <span className="num shrink-0 text-[18px] leading-tight text-ink tabular-nums sm:mt-1.5 sm:block sm:text-[clamp(13px,10cqi,24px)]">
                 {tab.value === undefined ? '—' : formatMoney(tab.value)}
               </span>
             )}

@@ -57,6 +57,11 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("JWT_SECRET wajib diisi saat APP_ENV=production")
 	}
 
+	// Refresh token hanya boleh lewat HTTPS di produksi.
+	if cfg.Env == "production" && !cfg.CookieSecure {
+		return Config{}, fmt.Errorf("COOKIE_SECURE wajib true saat APP_ENV=production")
+	}
+
 	if cfg.DatabaseURL == "" {
 		cfg.DatabaseURL = fmt.Sprintf(
 			"postgres://%s:%s@%s:%s/%s?sslmode=disable",

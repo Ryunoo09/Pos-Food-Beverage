@@ -56,6 +56,9 @@ export function TablesPage() {
   const toast = useToast()
   const queryClient = useQueryClient()
   const canManage = useAuthStore((state) => state.hasPermission('tables.manage'))
+  // Stream kitchen butuh kitchen.orders.view; kasir hanya tables.view, jadi
+  // jangan subscribe agar tidak 403 berulang. Status meja tetap termuat via REST.
+  const canStreamKitchen = useAuthStore((state) => state.hasPermission('kitchen.orders.view'))
   const [area, setArea] = useState('all')
   const [draft, setDraft] = useState<TableDraft | null>(null)
   const [deleting, setDeleting] = useState<Table | null>(null)
@@ -70,6 +73,7 @@ export function TablesPage() {
   // SSE: update status meja realtime dari hub backend.
   useSSE({
     url: '/api/v1/kitchen/stream',
+    enabled: canStreamKitchen,
     onEvent: (event) => {
       if (event.type !== 'table.status_changed') return
       const p = event.data as { table_id: string; table_no: string; old_status: string; new_status: string }
@@ -182,6 +186,7 @@ export function TablesPage() {
             ]}
           />
         </div>
+        {canStreamKitchen && (
         <span
           className={cn(
             'inline-flex items-center gap-1.5 text-xs',
@@ -195,6 +200,7 @@ export function TablesPage() {
           )}
           {connStatus === 'connected' ? 'Realtime' : connStatus === 'reconnecting' ? 'Menghubungkan…' : 'Terputus'}
         </span>
+        )}
       </div>
 
       {tables.isLoading ? (

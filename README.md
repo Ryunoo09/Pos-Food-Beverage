@@ -62,6 +62,7 @@ Pos-Food-Beverage/
 │   ├── cmd/server/        # binary API
 │   ├── cmd/seed/          # bisnis, outlet, role, akun demo
 │   ├── cmd/seed-domain/   # menu, bahan, supplier, meja, metode bayar
+│   ├── cmd/seed-sales/    # data penjualan demo untuk dashboard
 │   ├── internal/          # modul domain + db/migrations
 │   ├── Dockerfile
 │   ├── Makefile
@@ -220,7 +221,26 @@ go run ./cmd/seed-domain   # kategori, menu, bahan, supplier, meja, metode bayar
 
 `seed-domain` membutuhkan `seed` karena memakai bisnis/outlet yang sudah dibuat. Keduanya idempoten.
 
-Akun demo: `owner` (OWNER), `manager` (MANAGER), `kasir` (CASHIER), `dapur` (KITCHEN). Password dicetak oleh `go run ./cmd/seed` di akhir output; seed mereset password setiap kali dijalankan. Jangan pakai akun ini di produksi.
+Untuk data demo penjualan (opsional) supaya dashboard dan laporan terlihat ramai:
+
+```bash
+go run ./cmd/seed-sales            # 60 hari terakhir, ~30–60 pesanan/hari
+go run ./cmd/seed-sales -days 90   # rentang lain
+go run ./cmd/seed-sales -reset     # hapus data seed lama lalu buat ulang
+```
+
+Command ini menyuntik baris `orders`/`order_items`/`payments` bertanda `note = 'SEED-SALES'` tanpa menyentuh inventory atau `stock_movements`. Idempoten: bila data seed sudah ada, command berhenti kecuali `-reset`.
+
+Akun demo:
+
+| Username | Password | Role |
+|---|---|---|
+| `owner` | `Owner#Kopi2026` | OWNER |
+| `manager` | `Manager#Kopi2026` | MANAGER |
+| `kasir` | `Kasir#Kopi2026` | CASHIER |
+| `dapur` | `Dapur#Kopi2026` | KITCHEN |
+
+Password juga dicetak oleh `go run ./cmd/seed` di akhir output; seed mereset password setiap kali dijalankan. **Jangan pakai akun ini di produksi** — ganti password atau nonaktifkan akun sebelum deploy.
 
 4. Jalankan backend:
 
@@ -335,6 +355,7 @@ Dijalankan dari `backend/`:
 | `make build` | Build binary ke `bin/server` |
 | `make run` | Jalankan server dev |
 | `make seed` | Isi bisnis, outlet, role, akun demo |
+| `make seed-sales` | Isi penjualan demo 60 hari (`-days`, `-reset`) |
 | `make test` | `go test -race -count=1 ./...` |
 | `make lint` | `golangci-lint run` |
 | `make migrate-up` | Terapkan semua migrasi (butuh `DATABASE_URL`) |

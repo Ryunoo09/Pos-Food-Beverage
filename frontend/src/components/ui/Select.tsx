@@ -1,5 +1,6 @@
 import * as RadixSelect from '@radix-ui/react-select'
 import { Check, ChevronDown } from 'lucide-react'
+import { useId } from 'react'
 
 export interface SelectOption {
   value: string
@@ -29,13 +30,22 @@ export function Select({
   options,
   disabled,
 }: SelectProps) {
+  const labelId = useId()
+
   return (
     <div className="w-full">
-      {label && <p className="mb-1 text-sm font-medium text-ink ">{label}</p>}
+      {/* Label visual tertaut lewat aria-labelledby: pembaca layar membaca
+          label sekali, bukan placeholder, tanpa duplikasi teks. */}
+      {label && (
+        <span id={labelId} className="mb-1 block text-sm font-medium text-ink">
+          {label}
+        </span>
+      )}
       <RadixSelect.Root value={value} onValueChange={onValueChange} disabled={disabled}>
         <RadixSelect.Trigger
           className="flex h-11 w-full items-center justify-between rounded-control border border-control bg-surface px-3 text-sm text-ink outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 disabled:opacity-50   "
-          aria-label={label ?? ariaLabel ?? placeholder}
+          aria-labelledby={label ? labelId : undefined}
+          aria-label={label ? undefined : (ariaLabel ?? placeholder)}
         >
           <RadixSelect.Value placeholder={placeholder} />
           <RadixSelect.Icon>
