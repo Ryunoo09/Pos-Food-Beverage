@@ -11,7 +11,7 @@ import { Card, CardBody, CardHeader } from '../../components/ui/Card'
 import { DataTable } from '../../components/ui/DataTable'
 import type { Column } from '../../components/ui/DataTable'
 import { Dialog } from '../../components/ui/Dialog'
-import { Input } from '../../components/ui/Input'
+import { NumberInput } from '../../components/ui/NumberInput'
 import { Pagination } from '../../components/ui/Pagination'
 import { Select } from '../../components/ui/Select'
 import { useToast } from '../../hooks/useToast'
@@ -222,11 +222,10 @@ export function ShiftsPage() {
           </>
         }
       >
-        <Input
+        <NumberInput
           label="Modal awal"
-          inputMode="decimal"
           value={openingCash}
-          onChange={(event) => setOpeningCash(event.target.value)}
+          onValueChange={setOpeningCash}
           helper="Boleh 0 bila kas awal kosong."
         />
       </Dialog>
