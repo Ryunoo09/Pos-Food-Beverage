@@ -1,4 +1,4 @@
-.PHONY: build run seed test lint fmt tidy migrate-up migrate-down migrate-create backup backup-encrypted verify-backup restore-test
+.PHONY: build run seed seed-sales test lint fmt tidy migrate-up migrate-down migrate-create backup backup-encrypted verify-backup restore-test
 
 BIN := bin/server
 MIGRATION_DIR := internal/db/migrations
@@ -12,6 +12,10 @@ run:
 # Data dev: bisnis, outlet, 4 role default, dan akun dummy untuk login.
 seed:
 	go run ./cmd/seed
+
+# Data demo penjualan 60 hari agar dashboard/laporan ramai. Argumen: -days N, -reset.
+seed-sales:
+	go run ./cmd/seed-sales
 
 test:
 	go test -race -count=1 ./...
