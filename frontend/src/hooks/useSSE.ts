@@ -17,6 +17,8 @@ interface SSEOptions {
   onConnectionChange?: (status: SSEConnectionStatus) => void
   /** Last event id untuk replay; 0 = baru. */
   lastEventId?: number
+  /** Set false bila pengguna tidak punya izin stream; hindari 403 berulang. */
+  enabled?: boolean
 }
 
 const MAX_DELAY = 15_000
@@ -36,6 +38,7 @@ export function useSSE({
   onFullReload,
   onConnectionChange,
   lastEventId,
+  enabled = true,
 }: SSEOptions) {
   const handlerRef = useRef(onEvent)
   const fullReloadRef = useRef(onFullReload)
@@ -54,6 +57,10 @@ export function useSSE({
   // Koneksi dibuat sekali per (url, lastEventId); callback lewat ref agar
   // perubahan callback di parent tidak trigger reconnect.
   useEffect(() => {
+    if (!enabled) {
+      connChangeRef.current?.('disconnected')
+      return
+    }
     let source: EventSource | null = null
     let attempt = 0
     let timer: number | undefined
@@ -161,5 +168,5 @@ export function useSSE({
       window.clearTimeout(timer)
       source?.close()
     }
-  }, [url, lastEventId])
+  }, [url, lastEventId, enabled])
 }
