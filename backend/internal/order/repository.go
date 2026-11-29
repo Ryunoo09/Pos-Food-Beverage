@@ -542,7 +542,8 @@ func (r *Repository) OutletInfo(ctx context.Context, outletID string) (*ReceiptO
 // Payments mengambil pembayaran berhasil pesanan untuk struk.
 func (r *Repository) Payments(ctx context.Context, orderID string) ([]Payment, error) {
 	const q = `
-		SELECT id, method_code, amount::text, status, reference_no, paid_at
+		SELECT id, method_code, amount::text, cash_received::text, change_amount::text,
+		       status, reference_no, paid_at
 		FROM payments WHERE order_id = $1 AND status = 'SUCCESS'
 		ORDER BY created_at`
 
@@ -555,7 +556,7 @@ func (r *Repository) Payments(ctx context.Context, orderID string) ([]Payment, e
 	out := []Payment{}
 	for rows.Next() {
 		var p Payment
-		if err := rows.Scan(&p.ID, &p.MethodCode, &p.Amount, &p.Status, &p.ReferenceNo, &p.PaidAt); err != nil {
+		if err := rows.Scan(&p.ID, &p.MethodCode, &p.Amount, &p.CashReceived, &p.ChangeAmount, &p.Status, &p.ReferenceNo, &p.PaidAt); err != nil {
 			return nil, fmt.Errorf("payments: scan: %w", err)
 		}
 		out = append(out, p)

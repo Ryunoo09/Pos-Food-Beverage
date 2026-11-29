@@ -1,4 +1,4 @@
-import type { Receipt } from '../api/orders'
+import { paymentMethodLabel, type Receipt } from '../api/orders'
 import { formatDate } from './formatDate'
 import { formatMoney } from './formatMoney'
 
@@ -38,11 +38,16 @@ export function printReceipt(receipt: Receipt, changeAmount?: string) {
     .join('')
 
   const paymentRows = (payments ?? [])
-    .map(
-      (payment) =>
-        `<tr><td>${escape(payment.method_code)}</td><td class="right">${formatMoney(payment.amount)}</td></tr>`,
-    )
+    .map((payment) => {
+      const paid =
+        payment.method_code === 'CASH' && payment.cash_received
+          ? payment.cash_received
+          : payment.amount
+      return `<tr><td>${escape(paymentMethodLabel(payment.method_code))}</td><td class="right">${formatMoney(paid)}</td></tr>`
+    })
     .join('')
+
+  const change = changeAmount ?? payments?.find((payment) => payment.change_amount)?.change_amount
 
   const html = `<!doctype html>
 <html lang="id">
@@ -83,7 +88,7 @@ export function printReceipt(receipt: Receipt, changeAmount?: string) {
   </table>
   <hr>
   <table>${paymentRows}</table>
-  ${changeAmount ? `<p>Kembalian: ${formatMoney(changeAmount)}</p>` : ''}
+  ${change ? `<p>Kembalian: ${formatMoney(change)}</p>` : ''}
   <hr>
   <p class="center">Terima kasih</p>
 </body>

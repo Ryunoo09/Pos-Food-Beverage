@@ -132,12 +132,14 @@ type ReceiptOutlet struct {
 }
 
 type Payment struct {
-	ID          string     `json:"id"`
-	MethodCode  string     `json:"method_code"`
-	Amount      string     `json:"amount"`
-	Status      string     `json:"status"`
-	ReferenceNo *string    `json:"reference_no,omitempty"`
-	PaidAt      *time.Time `json:"paid_at,omitempty"`
+	ID           string     `json:"id"`
+	MethodCode   string     `json:"method_code"`
+	Amount       string     `json:"amount"`
+	CashReceived *string    `json:"cash_received,omitempty"`
+	ChangeAmount *string    `json:"change_amount,omitempty"`
+	Status       string     `json:"status"`
+	ReferenceNo  *string    `json:"reference_no,omitempty"`
+	PaidAt       *time.Time `json:"paid_at,omitempty"`
 }
 
 type Filter struct {
